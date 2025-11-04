@@ -1,12 +1,209 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Contador de Monedas y Billetes</title>
-  <link rel="stylesheet" href="styles.css" />
+  <style>
+    :root{
+      --bg1: #d7ebff;
+      --bg2: #a8dadc;
+      --card: #ffffffcc;
+      --accent: #0b7285;
+      --muted: #666;
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    html,body{height:100%; margin:0; padding:0; background: linear-gradient(135deg,var(--bg1),var(--bg2)); display:flex; align-items:center; justify-content:center;}
+    .container{
+      width:min(980px,94%);
+      background:var(--card);
+      border-radius:14px;
+      box-shadow: 0 10px 30px rgba(10,20,30,0.12);
+      padding:20px;
+      backdrop-filter: blur(6px);
+    }
+
+    h1{
+      margin:0 0 16px 0;
+      font-size:1.6rem;
+      display:flex; align-items:center; gap:10px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+      gap:18px;
+      margin-bottom:18px;
+    }
+
+    .section{
+      background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.6));
+      border-radius:10px;
+      padding:12px;
+      box-shadow: 0 6px 18px rgba(10,20,30,0.06);
+    }
+
+    .section h2{
+      margin:0 0 10px 0;
+      font-size:1.05rem;
+      color:var(--accent);
+    }
+
+    label{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      padding:6px 8px;
+      border-radius:8px;
+      margin-bottom:8px;
+      background:rgba(0,0,0,0.02);
+      font-size:0.95rem;
+    }
+
+    label span{min-width:60px;}
+    input[type="number"]{
+      width:86px;
+      padding:6px 8px;
+      border-radius:8px;
+      border:1px solid rgba(10,20,30,0.08);
+      font-size:0.95rem;
+    }
+
+    .total{
+      margin-top:8px;
+      font-weight:600;
+      font-size:0.98rem;
+      color:var(--muted);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+    }
+
+    button{
+      display:block;
+      margin:6px auto 12px auto;
+      padding:10px 18px;
+      border-radius:10px;
+      border: none;
+      background:linear-gradient(90deg,#0b7285,#146c94);
+      color:white;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 8px 18px rgba(11,114,133,0.18);
+    }
+
+    button:active{transform:translateY(1px);}
+
+    #totalGeneral{
+      font-size:1.2rem;
+      font-weight:800;
+    }
+
+    @media (max-width:420px){
+      input[type="number"]{width:70px;}
+    }
+  </style>
 </head>
 <body>
-  <script src="contabilizador.js"></script>
+  <div class="container" role="application" aria-label="Contador de monedas y billetes">
+    <h1>💰 Contador de Monedas y Billetes</h1>
+
+    <div class="grid" id="grid">
+      <!-- Secciones generadas por JS -->
+    </div>
+
+    <button id="btnCalcular" type="button" aria-label="Calcular total">Calcular Total</button>
+
+    <p class="total" style="justify-content:center; font-size:1.15rem; margin:8px 0 0 0;">
+      <span>💵 Total General: $</span>
+      <span id="totalGeneral" aria-live="polite">0</span>
+    </p>
+  </div>
+
+  <script>
+    // Valores (igual que el original)
+    const monedas = { "$1": 1, "$2": 2, "$5": 5, "$10": 10, "$20": 20 };
+    const billetes = { "$20": 20, "$50": 50, "$100": 100, "$200": 200, "$500": 500, "$1000": 1000 };
+
+    const grid = document.getElementById('grid');
+
+    function crearSeccion(titulo, valores, idTotal, tipo){
+      const section = document.createElement('div');
+      section.className = 'section';
+
+      const h2 = document.createElement('h2');
+      h2.textContent = titulo;
+      section.appendChild(h2);
+
+      // Contenedor de inputs
+      const list = document.createElement('div');
+
+      for (let key in valores){
+        const label = document.createElement('label');
+
+        const span = document.createElement('span');
+        span.textContent = key;
+        span.setAttribute('aria-hidden','true');
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.step = '1';
+        input.value = '0';
+        input.dataset.valor = valores[key];
+        input.dataset.tipo = tipo;
+        input.setAttribute('aria-label', `${titulo} ${key} cantidad`);
+        input.addEventListener('input', calcular); // recalcular al cambiar
+
+        label.appendChild(span);
+        label.appendChild(input);
+        list.appendChild(label);
+      }
+
+      section.appendChild(list);
+
+      const total = document.createElement('p');
+      total.className = 'total';
+      total.innerHTML = `<span>Total ${titulo.replace('Contador de ','')}: $</span><span id="${idTotal}">0</span>`;
+      section.appendChild(total);
+
+      return section;
+    }
+
+    // Añadir las secciones al DOM
+    grid.appendChild(crearSeccion('Contador de Monedas', monedas, 'totalMonedas', 'moneda'));
+    grid.appendChild(crearSeccion('Contador de Billetes', billetes, 'totalBilletes', 'billete'));
+
+    // Función para calcular totales
+    function calcular(){
+      let totalMonedas = 0;
+      let totalBilletes = 0;
+
+      document.querySelectorAll("input[type='number']").forEach(input => {
+        const cantidad = parseInt(input.value, 10) || 0;
+        const valor = parseInt(input.dataset.valor, 10) || 0;
+        if (input.dataset.tipo === "moneda") totalMonedas += cantidad * valor;
+        else totalBilletes += cantidad * valor;
+      });
+
+      const elMonedas = document.getElementById('totalMonedas');
+      const elBilletes = document.getElementById('totalBilletes');
+      const elGeneral = document.getElementById('totalGeneral');
+
+      if (elMonedas) elMonedas.textContent = totalMonedas;
+      if (elBilletes) elBilletes.textContent = totalBilletes;
+      if (elGeneral) elGeneral.textContent = (totalMonedas + totalBilletes);
+    }
+
+    // Eventos
+    document.getElementById('btnCalcular').addEventListener('click', calcular);
+
+    // Calcular inicialmente (por si hay valores por defecto)
+    calcular();
+  </script>
 </body>
 </html>
+
